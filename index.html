@@ -233,7 +233,7 @@ copyJsonButton.addEventListener("click",async()=>{
       : "Clipboard access was blocked by the browser. Open this page through localhost or HTTPS and try again.");
   }
 });
-// Download the same pretty-printed JSON that the Copy JSON button places on the clipboard.
+/* Download the same pretty-printed JSON that the Copy JSON button places on the clipboard. */
 downloadJsonButton.addEventListener("click",()=>{
   if(!outputObjects.length)return;
   const json=JSON.stringify(outputObjects,null,2);
