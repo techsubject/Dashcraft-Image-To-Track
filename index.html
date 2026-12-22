@@ -233,11 +233,6 @@ copyJsonButton.addEventListener("click",async()=>{
       : "Clipboard access was blocked by the browser. Open this page through localhost or HTTPS and try again.");
   }
 });
-</script>
-</body>
-</html>
-
-
 // Download the same pretty-printed JSON that the Copy JSON button places on the clipboard.
 downloadJsonButton.addEventListener("click",()=>{
   if(!outputObjects.length)return;
@@ -247,9 +242,13 @@ downloadJsonButton.addEventListener("click",()=>{
   const link=document.createElement("a");
   link.href=url;
   link.download="dashcraft-image.json";
+  link.style.display="none";
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-  setStatus(`Downloaded formatted JSON (${outputObjects.length.toLocaleString("en-US")} objects).`);
+  window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+  setStatus(`Download started: ${outputObjects.length.toLocaleString("en-US")} formatted JSON objects.`);
 });
+</script>
+</body>
+</html>
