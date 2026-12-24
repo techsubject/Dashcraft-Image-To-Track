@@ -62,18 +62,18 @@ footer{color:var(--muted);font-size:12px;margin-top:22px}
 <button id="copyJson" class="button secondary" disabled>Copy JSON</button>
 <button id="downloadJson" class="button secondary" disabled>Download JSON</button>
 </div>
-<p class="hint">Supported formats: PNG, JPG and WEBP. Crop the image to 16:9 before converting. Output resolution: 100 × 57 blocks.</p>
+<p class="hint">Supported formats: PNG, JPG and WEBP. The crop starts at 16:9 but can be resized freely. Output resolution: 100 × 57 blocks.</p>
 <div id="status" class="status" role="status">No image selected.</div>
 </section>
 
 <section class="panel">
-<h2>2. Crop image (16:9)</h2>
-<p class="hint">Drag inside the frame to move it. Drag a corner to resize it while keeping the 16:9 ratio.</p>
+<h2>2. Crop image</h2>
+<p class="hint">Drag inside the frame to move it. Drag any corner to resize it freely. You can use any aspect ratio, including square.</p>
 <div class="crop-area">
 <div id="cropViewport" class="crop-viewport" hidden>
 <img id="sourcePreview" alt="Image to crop">
 <div id="cropFrame" class="crop-frame">
-<span class="crop-label">16:9</span>
+<span class="crop-label">Free crop</span>
 <div class="crop-handle tl" data-handle="tl"></div>
 <div class="crop-handle tr" data-handle="tr"></div>
 <div class="crop-handle bl" data-handle="bl"></div>
@@ -201,6 +201,7 @@ function clamp(value,min,max){
 return Math.max(min,Math.min(max,value));
 }
 
+// Initial crop is centered and uses 16:9.
 function resetCrop(){
 if(!sourceImage)return;
 const width=sourceImage.naturalWidth;
@@ -233,8 +234,10 @@ y:(event.clientY-rect.top)/rect.height*sourceImage.naturalHeight
 function startCropDrag(event){
 if(!sourceImage)return;
 event.preventDefault();
+
 const handle=event.target.closest("[data-handle]");
 const point=pointerToImage(event);
+
 dragState={
 type:handle?"resize":"move",
 handle:handle?handle.dataset.handle:null,
@@ -242,13 +245,16 @@ startX:point.x,
 startY:point.y,
 original:{...crop}
 };
+
 window.addEventListener("pointermove",moveCrop);
 window.addEventListener("pointerup",stopCropDrag);
+window.addEventListener("pointercancel",stopCropDrag);
 }
 
 function moveCrop(event){
 if(!dragState||!sourceImage)return;
 event.preventDefault();
+
 const point=pointerToImage(event);
 const dx=point.x-dragState.startX;
 const dy=point.y-dragState.startY;
@@ -260,30 +266,33 @@ crop.y=clamp(original.y+dy,0,sourceImage.naturalHeight-original.h);
 }else{
 resizeCrop(dx,dy,dragState.handle,original);
 }
+
 renderCrop();
 }
 
+// Free resizing: width and height are calculated independently.
+// The opposite corner remains fixed.
 function resizeCrop(dx,dy,handle,original){
 const width=sourceImage.naturalWidth;
 const height=sourceImage.naturalHeight;
+
 const left=handle.includes("l");
 const top=handle.includes("t");
 
 const anchorX=left?original.x+original.w:original.x;
 const anchorY=top?original.y+original.h:original.y;
 
-const directionX=left?-1:1;
-const directionY=top?-1:1;
+let newWidth=original.w+(left?-dx:dx);
+let newHeight=original.h+(top?-dy:dy);
 
-let newWidth=Math.max(dx*directionX,dy*directionY*ASPECT);
+const availableWidth=left?anchorX:width-anchorX;
+const availableHeight=top?anchorY:height-anchorY;
 
-const availableWidth=Math.min(
-left?anchorX:width-anchorX,
-(top?anchorY:height-anchorY)*ASPECT
-);
+const minWidth=Math.min(20,availableWidth);
+const minHeight=Math.min(20,availableHeight);
 
-newWidth=clamp(newWidth,Math.min(20,availableWidth),availableWidth);
-const newHeight=newWidth/ASPECT;
+newWidth=clamp(newWidth,minWidth,availableWidth);
+newHeight=clamp(newHeight,minHeight,availableHeight);
 
 crop={
 x:left?anchorX-newWidth:anchorX,
@@ -297,6 +306,7 @@ function stopCropDrag(){
 dragState=null;
 window.removeEventListener("pointermove",moveCrop);
 window.removeEventListener("pointerup",stopCropDrag);
+window.removeEventListener("pointercancel",stopCropDrag);
 }
 
 cropFrame.addEventListener("pointerdown",startCropDrag);
