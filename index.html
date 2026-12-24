@@ -43,6 +43,12 @@ canvas{max-width:100%;height:auto;image-rendering:pixelated}
 .crop-handle.bl{left:-8px;bottom:-8px;cursor:nesw-resize}
 .crop-handle.br{right:-8px;bottom:-8px;cursor:nwse-resize}
 .crop-label{position:absolute;top:7px;left:50%;transform:translateX(-50%);background:#101216cc;color:white;font-size:12px;line-height:1.2;padding:4px 8px;border-radius:5px;pointer-events:none;white-space:nowrap}
+.size-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.size-field{display:flex;flex-direction:column;gap:5px}
+.size-field label{font-size:13px;color:var(--muted)}
+.size-field input{width:120px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+.size-info{color:var(--muted);font-size:13px;padding-bottom:10px}
+.size-info.invalid{color:#ff8585}
 footer{color:var(--muted);font-size:12px;margin-top:22px}
 @media(max-width:600px){main{padding:22px 13px}.panel{padding:15px}.crop-handle{width:20px;height:20px}.crop-handle.tl{left:-10px;top:-10px}.crop-handle.tr{right:-10px;top:-10px}.crop-handle.bl{left:-10px;bottom:-10px}.crop-handle.br{right:-10px;bottom:-10px}}
 </style>
@@ -62,7 +68,7 @@ footer{color:var(--muted);font-size:12px;margin-top:22px}
 <button id="copyJson" class="button secondary" disabled>Copy JSON</button>
 <button id="downloadJson" class="button secondary" disabled>Download JSON</button>
 </div>
-<p class="hint">Supported formats: PNG, JPG and WEBP. The crop starts at 16:9 but can be resized freely. Output resolution: 100 × 57 blocks.</p>
+<p class="hint">Supported formats: PNG, JPG and WEBP. The crop starts at 16:9 but can be resized freely.</p>
 <div id="status" class="status" role="status">No image selected.</div>
 </section>
 
@@ -85,13 +91,29 @@ footer{color:var(--muted);font-size:12px;margin-top:22px}
 </section>
 
 <section class="panel">
-<h2>3. DashCraft color palette</h2>
+<h2>3. Thumbnail size</h2>
+<p class="hint">Set the output width and height independently. The maximum raster size is 5,700 pixels.</p>
+<div class="size-controls">
+<div class="size-field">
+<label for="outputWidth">Width (blocks)</label>
+<input id="outputWidth" type="number" min="1" max="5700" value="100">
+</div>
+<div class="size-field">
+<label for="outputHeight">Height (blocks)</label>
+<input id="outputHeight" type="number" min="1" max="5700" value="57">
+</div>
+<div id="sizeInfo" class="size-info">100 × 57 = 5,700 / 5,700 pixels</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>4. DashCraft color palette</h2>
 <div class="notice">HEX values are temporary estimates and have not yet been verified against the original assets.</div>
 <div id="palette" class="grid" style="margin-top:14px"></div>
 </section>
 
 <section class="panel">
-<h2>4. Converted image preview</h2>
+<h2>5. Converted image preview</h2>
 <div class="preview-wrap"><canvas id="preview" width="1" height="1"></canvas></div>
 <div class="stats">
 <div class="stat"><b id="count">0</b><span>JSON objects generated</span></div>
@@ -117,15 +139,11 @@ const PALETTE = [
 {name:"Dark blue",id:157,hex:"#234c88",y:28}
 ];
 
-const OUTPUT_WIDTH=100;
-const OUTPUT_HEIGHT=57;
 const MAX_PIXELS=5700;
 const MAX_JSON_OBJECTS=10000;
 const BLOCK_SPACING=15;
 const ASPECT=16/9;
 
-// Exact red combination supplied by the user.
-// Y is set to 0 according to the updated specification.
 const RED_COMBINATION=[
 {offset:[15,0,0],r:0},
 {offset:[0,0,-15],r:270},
@@ -146,6 +164,8 @@ const centerCropButton=$("centerCrop");
 const convertButton=$("convert");
 const copyJsonButton=$("copyJson");
 const downloadJsonButton=$("downloadJson");
+const widthInput=$("outputWidth");
+const heightInput=$("outputHeight");
 const preview=$("preview");
 const previewContext=preview.getContext("2d",{willReadFrequently:true});
 
@@ -157,6 +177,51 @@ let dragState=null;
 function setStatus(message){
 $("status").textContent=message;
 }
+
+function getOutputSize(){
+const width=Number(widthInput.value);
+const height=Number(heightInput.value);
+
+if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1){
+return null;
+}
+
+if(width>MAX_PIXELS||height>MAX_PIXELS||width*height>MAX_PIXELS){
+return null;
+}
+
+return {width,height};
+}
+
+function updateSizeInfo(){
+const width=Number(widthInput.value);
+const height=Number(heightInput.value);
+const info=$("sizeInfo");
+
+if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1){
+info.textContent="Enter valid positive whole numbers.";
+info.classList.add("invalid");
+convertButton.disabled=!sourceImage;
+return;
+}
+
+const pixels=width*height;
+
+if(width>MAX_PIXELS||height>MAX_PIXELS||pixels>MAX_PIXELS){
+info.textContent=`${width.toLocaleString("en-US")} × ${height.toLocaleString("en-US")} = ${pixels.toLocaleString("en-US")} pixels. Maximum: ${MAX_PIXELS.toLocaleString("en-US")}.`;
+info.classList.add("invalid");
+convertButton.disabled=true;
+return;
+}
+
+info.textContent=`${width.toLocaleString("en-US")} × ${height.toLocaleString("en-US")} = ${pixels.toLocaleString("en-US")} / ${MAX_PIXELS.toLocaleString("en-US")} pixels`;
+info.classList.remove("invalid");
+convertButton.disabled=!sourceImage;
+}
+
+widthInput.addEventListener("input",updateSizeInfo);
+heightInput.addEventListener("input",updateSizeInfo);
+updateSizeInfo();
 
 function renderPalette(){
 $("palette").innerHTML=PALETTE.map(color=>`
@@ -201,7 +266,6 @@ function clamp(value,min,max){
 return Math.max(min,Math.min(max,value));
 }
 
-// Initial crop is centered and uses 16:9.
 function resetCrop(){
 if(!sourceImage)return;
 const width=sourceImage.naturalWidth;
@@ -270,8 +334,7 @@ resizeCrop(dx,dy,dragState.handle,original);
 renderCrop();
 }
 
-// Free resizing: width and height are calculated independently.
-// The opposite corner remains fixed.
+// Free resizing. The opposite corner stays fixed.
 function resizeCrop(dx,dy,handle,original){
 const width=sourceImage.naturalWidth;
 const height=sourceImage.naturalHeight;
@@ -331,7 +394,6 @@ sourcePreview.src=url;
 cropViewport.hidden=false;
 $("cropPlaceholder").hidden=true;
 
-convertButton.disabled=false;
 centerCropButton.disabled=false;
 copyJsonButton.disabled=true;
 downloadJsonButton.disabled=true;
@@ -341,6 +403,7 @@ $("count").textContent="0";
 $("dimensions").textContent="-";
 $("used").textContent="0";
 
+updateSizeInfo();
 resetCrop();
 setStatus(`Loaded ${file.name} (${image.naturalWidth} × ${image.naturalHeight}). Adjust the crop and convert when ready.`);
 };
@@ -368,8 +431,16 @@ return count;
 convertButton.addEventListener("click",()=>{
 if(!sourceImage)return;
 
-const width=OUTPUT_WIDTH;
-const height=OUTPUT_HEIGHT;
+const size=getOutputSize();
+
+if(!size){
+setStatus("Invalid thumbnail dimensions. The maximum is 5,700 pixels in total.");
+updateSizeInfo();
+return;
+}
+
+const width=size.width;
+const height=size.height;
 
 const workCanvas=document.createElement("canvas");
 workCanvas.width=width;
@@ -475,7 +546,7 @@ $("used").textContent=usedColors.size;
 copyJsonButton.disabled=outputObjects.length===0;
 downloadJsonButton.disabled=outputObjects.length===0;
 
-setStatus(`Conversion complete: ${outputObjects.length.toLocaleString("en-US")} JSON objects generated. Maximum: ${MAX_JSON_OBJECTS.toLocaleString("en-US")}.`);
+setStatus(`Conversion complete: ${outputObjects.length.toLocaleString("en-US")} JSON objects generated. Maximum: ${MAX_JSON_OBJECTS.toLocaleString("en-US")}. Raster: ${width} × ${height} (${width*height.toLocaleString("en-US")} pixels).`);
 });
 
 // COPY JSON
