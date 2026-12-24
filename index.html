@@ -1,581 +1,1323 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DashCraft Image-to-Color Converter</title>
+
 <style>
-:root{color-scheme:dark;--bg:#101216;--panel:#1a1e25;--panel2:#222833;--text:#f2f4f8;--muted:#aab3c2;--line:#343c49;--accent:#65b5ff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
-main{max-width:1100px;margin:auto;padding:32px 20px 60px}
-h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0 0 8px}
-h2{font-size:18px;margin:0 0 14px}
-.sub{color:var(--muted);margin:0 0 26px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.button,label.upload{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#07111b;border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-input[type=file]{display:none}
-.hint,.muted{color:var(--muted);font-size:13px}
-.status{margin-top:12px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.swatch{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px;display:flex;gap:10px;align-items:center}
-.chip{width:38px;height:38px;border-radius:8px;border:1px solid #ffffff44;flex:none}
-.swatch strong{display:block}
-.swatch small{color:var(--muted)}
-.preview-wrap{background:#0b0d11;border:1px solid var(--line);border-radius:12px;min-height:180px;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
-canvas{max-width:100%;height:auto;image-rendering:pixelated}
-.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
-.stat b{font-size:22px;display:block}
-.stat span{font-size:12px;color:var(--muted)}
-.notice{border-left:3px solid #e6b45c;padding:10px 12px;background:#302819;color:#f4dfb8;border-radius:5px;font-size:13px}
-.crop-area{display:flex;align-items:center;justify-content:center;background:#0b0d11;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:180px;overflow:hidden}
-.crop-viewport{position:relative;display:inline-block;max-width:100%;line-height:0;user-select:none;touch-action:none}
-.crop-viewport img{display:block;max-width:100%;max-height:520px;width:auto;height:auto;pointer-events:none}
-.crop-frame{position:absolute;border:2px solid #65b5ff;box-shadow:0 0 0 9999px #0009;cursor:move;touch-action:none}
-.crop-frame::after{content:"";position:absolute;inset:0;border:1px solid #ffffff88;pointer-events:none}
-.crop-handle{position:absolute;width:16px;height:16px;background:#fff;border:2px solid #258fe5;border-radius:50%;z-index:2;touch-action:none}
-.crop-handle.tl{left:-8px;top:-8px;cursor:nwse-resize}
-.crop-handle.tr{right:-8px;top:-8px;cursor:nesw-resize}
-.crop-handle.bl{left:-8px;bottom:-8px;cursor:nesw-resize}
-.crop-handle.br{right:-8px;bottom:-8px;cursor:nwse-resize}
-.crop-label{position:absolute;top:7px;left:50%;transform:translateX(-50%);background:#101216cc;color:white;font-size:12px;line-height:1.2;padding:4px 8px;border-radius:5px;pointer-events:none;white-space:nowrap}
-.size-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:14px}
-.size-field{display:flex;flex-direction:column;gap:5px}
-.size-field input{width:110px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
-.size-info{color:var(--muted);font-size:13px}
-footer{color:var(--muted);font-size:12px;margin-top:22px}
-@media(max-width:600px){main{padding:22px 13px}.panel{padding:15px}.crop-handle{width:20px;height:20px}.crop-handle.tl{left:-10px;top:-10px}.crop-handle.tr{right:-10px;top:-10px}.crop-handle.bl{left:-10px;bottom:-10px}.crop-handle.br{right:-10px;bottom:-10px}}
+:root {
+    color-scheme: dark;
+    --bg: #101216;
+    --panel: #1a1e25;
+    --panel2: #222833;
+    --text: #f2f4f8;
+    --muted: #aab3c2;
+    --line: #343c49;
+    --accent: #65b5ff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, Segoe UI, Arial, sans-serif;
+}
+
+main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 32px 20px 60px;
+}
+
+h1 {
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1.1;
+    margin: 0 0 8px;
+}
+
+h2 {
+    font-size: 18px;
+    margin: 0 0 14px;
+}
+
+.sub {
+    color: var(--muted);
+    margin: 0 0 26px;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 16px 0;
+}
+
+.row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.button,
+label.upload {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #07111b;
+    border: 0;
+    border-radius: 9px;
+    padding: 10px 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.secondary {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+}
+
+input[type=file] {
+    display: none;
+}
+
+input[type=number] {
+    width: 110px;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    font: inherit;
+}
+
+.hint,
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.status {
+    margin-top: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+}
+
+.swatch {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.chip {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid #ffffff44;
+    flex: none;
+}
+
+.swatch strong {
+    display: block;
+}
+
+.swatch small {
+    color: var(--muted);
+}
+
+.preview-wrap {
+    background: #0b0d11;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    min-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow: auto;
+}
+
+canvas {
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+}
+
+.stats {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.stat b {
+    font-size: 22px;
+    display: block;
+}
+
+.stat span {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.notice {
+    border-left: 3px solid #e6b45c;
+    padding: 10px 12px;
+    background: #302819;
+    color: #f4dfb8;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.crop-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b0d11;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 180px;
+    overflow: hidden;
+}
+
+.crop-viewport {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    line-height: 0;
+    user-select: none;
+    touch-action: none;
+}
+
+.crop-viewport img {
+    display: block;
+    max-width: 100%;
+    max-height: 520px;
+    width: auto;
+    height: auto;
+    pointer-events: none;
+}
+
+.crop-frame {
+    position: absolute;
+    border: 2px solid #65b5ff;
+    box-shadow: 0 0 0 9999px #0009;
+    cursor: move;
+    touch-action: none;
+}
+
+.crop-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid #ffffff88;
+    pointer-events: none;
+}
+
+.crop-handle {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border: 2px solid #258fe5;
+    border-radius: 50%;
+    z-index: 2;
+    touch-action: none;
+}
+
+.crop-handle.tl {
+    left: -8px;
+    top: -8px;
+    cursor: nwse-resize;
+}
+
+.crop-handle.tr {
+    right: -8px;
+    top: -8px;
+    cursor: nesw-resize;
+}
+
+.crop-handle.bl {
+    left: -8px;
+    bottom: -8px;
+    cursor: nesw-resize;
+}
+
+.crop-handle.br {
+    right: -8px;
+    bottom: -8px;
+    cursor: nwse-resize;
+}
+
+.crop-label {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #101216cc;
+    color: white;
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    border-radius: 5px;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+footer {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 22px;
+}
+
+@media(max-width: 600px) {
+    main {
+        padding: 22px 13px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+
+    .crop-handle {
+        width: 20px;
+        height: 20px;
+    }
+
+    .crop-handle.tl {
+        left: -10px;
+        top: -10px;
+    }
+
+    .crop-handle.tr {
+        right: -10px;
+        top: -10px;
+    }
+
+    .crop-handle.bl {
+        left: -10px;
+        bottom: -10px;
+    }
+
+    .crop-handle.br {
+        right: -10px;
+        bottom: -10px;
+    }
+}
 </style>
 </head>
+
 <body>
 <main>
+
 <h1>DashCraft Image-to-Color Converter</h1>
-<p class="sub">Convert an image into DashCraft blocks and copy the generated object JSON.</p>
+<p class="sub">
+    Convert an image into DashCraft blocks and copy the generated object JSON.
+</p>
 
 <section class="panel">
-<h2>1. Import an image</h2>
-<div class="row">
-<label class="upload" for="file">Choose image</label>
-<input id="file" type="file" accept="image/png,image/jpeg,image/webp">
-<button id="centerCrop" class="button secondary" disabled>Center crop</button>
-<button id="convert" class="button secondary" disabled>Convert image</button>
-<button id="copyJson" class="button secondary" disabled>Copy JSON</button>
-<button id="downloadJson" class="button secondary" disabled>Download JSON</button>
-</div>
-<p class="hint">Supported formats: PNG, JPG and WEBP. Crop the image before converting.</p>
-<div id="status" class="status" role="status">No image selected.</div>
+    <h2>1. Import an image</h2>
+
+    <div class="row">
+        <label class="upload" for="file">Choose image</label>
+        <input id="file" type="file" accept="image/png,image/jpeg,image/webp">
+
+        <button id="centerCrop" class="button secondary" disabled>
+            Center crop
+        </button>
+
+        <button id="convert" class="button secondary" disabled>
+            Convert image
+        </button>
+
+        <button id="copyJson" class="button secondary" disabled>
+            Copy JSON
+        </button>
+
+        <button id="downloadJson" class="button secondary" disabled>
+            Download JSON
+        </button>
+    </div>
+
+    <p class="hint">
+        Supported formats: PNG, JPG and WEBP.
+        Adjust the crop and output resolution before converting.
+    </p>
+
+    <div id="status" class="status" role="status">
+        No image selected.
+    </div>
 </section>
 
 <section class="panel">
-<h2>2. Crop image</h2>
-<p class="hint">Drag inside the frame to move it. Drag any corner to resize it freely. The crop does not have to keep a fixed aspect ratio.</p>
-<div class="crop-area">
-<div id="cropViewport" class="crop-viewport" hidden>
-<img id="sourcePreview" alt="Image to crop">
-<div id="cropFrame" class="crop-frame">
-<span class="crop-label">Crop</span>
-<div class="crop-handle tl" data-handle="tl"></div>
-<div class="crop-handle tr" data-handle="tr"></div>
-<div class="crop-handle bl" data-handle="bl"></div>
-<div class="crop-handle br" data-handle="br"></div>
-</div>
-</div>
-<span id="cropPlaceholder" class="muted">Import an image to start cropping.</span>
-</div>
+    <h2>2. Crop image</h2>
+
+    <p class="hint">
+        Drag inside the frame to move it.
+        Drag a corner to resize it freely.
+    </p>
+
+    <div class="crop-area">
+        <div id="cropViewport" class="crop-viewport" hidden>
+            <img id="sourcePreview" alt="Image to crop">
+
+            <div id="cropFrame" class="crop-frame">
+                <span class="crop-label">Free crop</span>
+
+                <div class="crop-handle tl" data-handle="tl"></div>
+                <div class="crop-handle tr" data-handle="tr"></div>
+                <div class="crop-handle bl" data-handle="bl"></div>
+                <div class="crop-handle br" data-handle="br"></div>
+            </div>
+        </div>
+
+        <span id="cropPlaceholder" class="muted">
+            Import an image to start cropping.
+        </span>
+    </div>
 </section>
 
 <section class="panel">
-<h2>3. Thumbnail size</h2>
-<p class="hint">Set the output dimensions yourself. The total raster size cannot exceed 5,700 pixels.</p>
-<div class="size-controls">
-<label class="size-field">Width
-<input id="outputWidth" type="number" min="1" max="5700" value="100">
-</label>
-<label class="size-field">Height
-<input id="outputHeight" type="number" min="1" max="5700" value="57">
-</label>
-<div id="sizeInfo" class="size-info">100 × 57 = 5,700 / 5,700 pixels</div>
-</div>
+    <h2>3. Output settings</h2>
+
+    <div class="row">
+        <div>
+            <label for="outputWidth">Width</label><br>
+            <input id="outputWidth" type="number" min="1" value="100">
+        </div>
+
+        <div>
+            <label for="outputHeight">Height</label><br>
+            <input id="outputHeight" type="number" min="1" value="57">
+        </div>
+    </div>
+
+    <p id="sizeInfo" class="hint">
+        100 × 57 = 5,700 pixels
+    </p>
+
+    <p class="hint">
+        Maximum raster size: 5,700 pixels in total.
+        Width and height can exceed 100 individually.
+    </p>
 </section>
 
 <section class="panel">
-<h2>4. DashCraft color palette</h2>
-<div class="notice">HEX values are temporary estimates and have not yet been verified against the original assets.</div>
-<div id="palette" class="grid" style="margin-top:14px"></div>
+    <h2>4. DashCraft color palette</h2>
+
+    <div class="notice">
+        HEX values are estimates and have not yet been verified against the original assets.
+    </div>
+
+    <div id="palette" class="grid" style="margin-top:14px"></div>
 </section>
 
 <section class="panel">
-<h2>5. Converted image preview</h2>
-<div class="preview-wrap"><canvas id="preview" width="1" height="1"></canvas></div>
-<div class="stats">
-<div class="stat"><b id="count">0</b><span>JSON objects generated</span></div>
-<div class="stat"><b id="dimensions">-</b><span>Raster size (width × height)</span></div>
-<div class="stat"><b id="used">0</b><span>DashCraft colors used</span></div>
-</div>
+    <h2>5. Converted image preview</h2>
+
+    <div class="preview-wrap">
+        <canvas id="preview" width="1" height="1"></canvas>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <b id="count">0</b>
+            <span>JSON objects generated</span>
+        </div>
+
+        <div class="stat">
+            <b id="dimensions">-</b>
+            <span>Raster size (width × height)</span>
+        </div>
+
+        <div class="stat">
+            <b id="used">0</b>
+            <span>DashCraft colors used</span>
+        </div>
+    </div>
 </section>
 
 <footer>
-Regular blocks use a spacing of 15 units on X and Z. The image is centered on the map. Black uses a flat two-object combination when it touches another black pixel. An isolated black pixel uses one block.
+    Regular blocks use 15-unit spacing on X and Z.
+    The image is centered on the map.
+    The JSON export limit is 10,000 objects.
 </footer>
+
 </main>
 
 <script>
-// PALETTE
-const PALETTE=[
-{name:"Green",id:247,hex:"#4d8c42",y:15},
-{name:"Gray",id:116,hex:"#777777",y:28},
-{name:"Light gray / White",id:209,hex:"#dedede",y:15},
-{name:"Brown",id:306,hex:"#805437",y:15},
-{name:"Light blue",id:281,hex:"#69b9df",y:15},
-{name:"Dark blue",id:157,hex:"#234c88",y:28},
-{name:"Black",id:169,hex:"#202020",y:12,black:true}
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+const PALETTE = [
+    {name: "Green", id: 247, hex: "#4d8c42", y: 15},
+    {name: "Gray", id: 116, hex: "#777777", y: 28},
+    {name: "Light gray / White", id: 209, hex: "#dedede", y: 15},
+    {name: "Brown", id: 306, hex: "#805437", y: 15},
+    {name: "Light blue", id: 281, hex: "#69b9df", y: 15},
+    {name: "Dark blue", id: 157, hex: "#234c88", y: 28},
+    {name: "Black", id: 169, hex: "#202020", y: 12, black: true}
 ];
 
-const MAX_PIXELS=5700;
-const MAX_JSON_OBJECTS=10000;
-const BLOCK_SPACING=15;
-const MIN_CROP_SIZE=1;
+const MAX_PIXELS = 5700;
+const MAX_JSON_OBJECTS = 10000;
+const BLOCK_SPACING = 15;
 
-const BLACK_COMBINATION=[
-{offset:[45,0,-45],r:0},
-{offset:[45,0,-60],r:0}
+// Black combination.
+// Exact offsets supplied by the user.
+// Each connected black pixel gets this two-object combination.
+
+const BLACK_COMBINATION = [
+    {offset: [45, 0, -45], r: 0},
+    {offset: [45, 0, -60], r: 0}
 ];
 
-const $=id=>document.getElementById(id);
-const fileInput=$("file");
-const sourcePreview=$("sourcePreview");
-const cropViewport=$("cropViewport");
-const cropFrame=$("cropFrame");
-const centerCropButton=$("centerCrop");
-const convertButton=$("convert");
-const copyJsonButton=$("copyJson");
-const downloadJsonButton=$("downloadJson");
-const preview=$("preview");
-const previewContext=preview.getContext("2d",{willReadFrequently:true});
-const widthInput=$("outputWidth");
-const heightInput=$("outputHeight");
+const $ = id => document.getElementById(id);
 
-let sourceImage=null;
-let outputObjects=[];
-let crop={x:0,y:0,w:0,h:0};
-let dragState=null;
+const fileInput = $("file");
+const sourcePreview = $("sourcePreview");
+const cropViewport = $("cropViewport");
+const cropFrame = $("cropFrame");
 
-function setStatus(message){
-$("status").textContent=message;
+const centerCropButton = $("centerCrop");
+const convertButton = $("convert");
+const copyJsonButton = $("copyJson");
+const downloadJsonButton = $("downloadJson");
+
+const widthInput = $("outputWidth");
+const heightInput = $("outputHeight");
+
+const preview = $("preview");
+const previewContext = preview.getContext("2d", {
+    willReadFrequently: true
+});
+
+// ==========================================
+// STATE
+// ==========================================
+
+let sourceImage = null;
+let sourceObjectUrl = null;
+
+let outputObjects = [];
+let classifiedPixels = [];
+
+let crop = {
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0
+};
+
+let dragState = null;
+
+// ==========================================
+// STATUS
+// ==========================================
+
+function setStatus(message) {
+    $("status").textContent = message;
 }
 
-function getOutputSize(){
-const width=Number(widthInput.value);
-const height=Number(heightInput.value);
-if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>MAX_PIXELS||height>MAX_PIXELS||width*height>MAX_PIXELS)return null;
-return {width,height};
+// ==========================================
+// PALETTE DISPLAY
+// ==========================================
+
+function renderPalette() {
+    $("palette").innerHTML = PALETTE.map(color => `
+        <div class="swatch">
+            <div class="chip" style="background:${color.hex}"></div>
+            <div>
+                <strong>${color.name}</strong>
+                <small>
+                    ID ${color.id} · ${color.hex.toUpperCase()} · Y ${color.y}
+                    ${color.black ? " · Combination" : ""}
+                </small>
+            </div>
+        </div>
+    `).join("");
 }
 
-function updateSizeInfo(){
-const width=Number(widthInput.value);
-const height=Number(heightInput.value);
-const valid=getOutputSize();
-if(valid){
-$("sizeInfo").textContent=`${width} × ${height} = ${(width*height).toLocaleString("en-US")} / ${MAX_PIXELS.toLocaleString("en-US")} pixels`;
-$("sizeInfo").style.color="var(--muted)";
-}else{
-$("sizeInfo").textContent="Invalid size. Width × height must be 5,700 pixels or less.";
-$("sizeInfo").style.color="#ff8585";
-}
-convertButton.disabled=!sourceImage||!valid;
-}
-
-widthInput.addEventListener("input",updateSizeInfo);
-heightInput.addEventListener("input",updateSizeInfo);
-
-function renderPalette(){
-$("palette").innerHTML=PALETTE.map(color=>`
-<div class="swatch">
-<div class="chip" style="background:${color.hex}"></div>
-<div><strong>${color.name}</strong><small>ID ${color.id} · ${color.hex.toUpperCase()} · Y ${color.y}${color.black?" · 2 objects when connected":""}</small></div>
-</div>`).join("");
-}
 renderPalette();
 
+// ==========================================
+// OUTPUT SIZE
+// ==========================================
+
+function getOutputSize() {
+    const width = Number(widthInput.value);
+    const height = Number(heightInput.value);
+
+    if (
+        !Number.isInteger(width) ||
+        !Number.isInteger(height) ||
+        width < 1 ||
+        height < 1 ||
+        width * height > MAX_PIXELS
+    ) {
+        return null;
+    }
+
+    return {width, height};
+}
+
+function updateSizeInfo() {
+    const width = Number(widthInput.value);
+    const height = Number(heightInput.value);
+
+    const valid =
+        Number.isInteger(width) &&
+        Number.isInteger(height) &&
+        width > 0 &&
+        height > 0;
+
+    if (!valid) {
+        $("sizeInfo").textContent = "Enter valid positive whole numbers.";
+        return;
+    }
+
+    const total = width * height;
+
+    $("sizeInfo").textContent =
+        `${width} × ${height} = ${total.toLocaleString("en-US")} / ${MAX_PIXELS.toLocaleString("en-US")} pixels`;
+
+    if (total > MAX_PIXELS) {
+        $("sizeInfo").textContent += " · Limit exceeded";
+    }
+}
+
+widthInput.addEventListener("input", updateSizeInfo);
+heightInput.addEventListener("input", updateSizeInfo);
+
+updateSizeInfo();
+
+// ==========================================
 // COLOR MATCHING
-function rgbToLab(r,g,b){
-[r,g,b]=[r,g,b].map(value=>{
-value/=255;
-return value<=0.04045?value/12.92:Math.pow((value+0.055)/1.055,2.4);
+// ==========================================
+
+function rgbToLab(r, g, b) {
+    [r, g, b] = [r, g, b].map(value => {
+        value /= 255;
+
+        return value <= 0.04045
+            ? value / 12.92
+            : Math.pow((value + 0.055) / 1.055, 2.4);
+    });
+
+    let x = (
+        r * 0.4124 +
+        g * 0.3576 +
+        b * 0.1805
+    ) / 0.95047;
+
+    let y =
+        r * 0.2126 +
+        g * 0.7152 +
+        b * 0.0722;
+
+    let z = (
+        r * 0.0193 +
+        g * 0.1192 +
+        b * 0.9505
+    ) / 1.08883;
+
+    const f = value =>
+        value > 0.008856
+            ? Math.cbrt(value)
+            : (7.787 * value + 16 / 116);
+
+    x = f(x);
+    y = f(y);
+    z = f(z);
+
+    return [
+        116 * y - 16,
+        500 * (x - y),
+        200 * (y - z)
+    ];
+}
+
+const preparedPalette = PALETTE.map(color => {
+    const value = parseInt(color.hex.slice(1), 16);
+
+    return {
+        ...color,
+        lab: rgbToLab(
+            (value >> 16) & 255,
+            (value >> 8) & 255,
+            value & 255
+        )
+    };
 });
-let x=(r*0.4124+g*0.3576+b*0.1805)/0.95047;
-let y=(r*0.2126+g*0.7152+b*0.0722);
-let z=(r*0.0193+g*0.1192+b*0.9505)/1.08883;
-const f=value=>value>0.008856?Math.cbrt(value):(7.787*value+16/116);
-x=f(x);y=f(y);z=f(z);
-return [116*y-16,500*(x-y),200*(y-z)];
+
+function closestColor(r, g, b) {
+    const lab = rgbToLab(r, g, b);
+
+    let best = preparedPalette[0];
+    let bestDistance = Infinity;
+
+    for (const color of preparedPalette) {
+        const distance =
+            (lab[0] - color.lab[0]) ** 2 +
+            (lab[1] - color.lab[1]) ** 2 +
+            (lab[2] - color.lab[2]) ** 2;
+
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = color;
+        }
+    }
+
+    return best;
 }
 
-const preparedPalette=PALETTE.map(color=>{
-const value=parseInt(color.hex.slice(1),16);
-return {...color,lab:rgbToLab((value>>16)&255,(value>>8)&255,value&255)};
-});
+// ==========================================
+// CROP EDITOR
+// ==========================================
 
-function closestColor(r,g,b){
-const lab=rgbToLab(r,g,b);
-let best=preparedPalette[0],bestDistance=Infinity;
-for(const color of preparedPalette){
-const distance=(lab[0]-color.lab[0])**2+(lab[1]-color.lab[1])**2+(lab[2]-color.lab[2])**2;
-if(distance<bestDistance){bestDistance=distance;best=color;}
-}
-return best;
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
 }
 
-// CROPPING
-function clamp(value,min,max){
-return Math.max(min,Math.min(max,value));
+function resetCrop() {
+    if (!sourceImage) return;
+
+    const width = sourceImage.naturalWidth;
+    const height = sourceImage.naturalHeight;
+
+    const size = Math.min(width, height) * 0.9;
+
+    crop = {
+        x: (width - size) / 2,
+        y: (height - size) / 2,
+        w: size,
+        h: size
+    };
+
+    renderCrop();
 }
 
-function resetCrop(){
-if(!sourceImage)return;
-const width=sourceImage.naturalWidth;
-const height=sourceImage.naturalHeight;
-const scale=Math.min(width,height);
-const w=scale*0.9;
-const h=scale*0.9;
-crop={x:(width-w)/2,y:(height-h)/2,w,h};
-renderCrop();
+function renderCrop() {
+    if (!sourceImage) return;
+
+    const width = sourceImage.naturalWidth;
+    const height = sourceImage.naturalHeight;
+
+    cropFrame.style.left =
+        (crop.x / width * 100) + "%";
+
+    cropFrame.style.top =
+        (crop.y / height * 100) + "%";
+
+    cropFrame.style.width =
+        (crop.w / width * 100) + "%";
+
+    cropFrame.style.height =
+        (crop.h / height * 100) + "%";
 }
 
-function renderCrop(){
-if(!sourceImage)return;
-const width=sourceImage.naturalWidth;
-const height=sourceImage.naturalHeight;
-cropFrame.style.left=(crop.x/width*100)+"%";
-cropFrame.style.top=(crop.y/height*100)+"%";
-cropFrame.style.width=(crop.w/width*100)+"%";
-cropFrame.style.height=(crop.h/height*100)+"%";
+function pointerToImage(event) {
+    const rect = sourcePreview.getBoundingClientRect();
+
+    return {
+        x: (event.clientX - rect.left) /
+            rect.width * sourceImage.naturalWidth,
+
+        y: (event.clientY - rect.top) /
+            rect.height * sourceImage.naturalHeight
+    };
 }
 
-function pointerToImage(event){
-const rect=sourcePreview.getBoundingClientRect();
-return {
-x:(event.clientX-rect.left)/rect.width*sourceImage.naturalWidth,
-y:(event.clientY-rect.top)/rect.height*sourceImage.naturalHeight
-};
+function startCropDrag(event) {
+    if (!sourceImage) return;
+
+    event.preventDefault();
+
+    const handle = event.target.closest("[data-handle]");
+    const point = pointerToImage(event);
+
+    dragState = {
+        type: handle ? "resize" : "move",
+        handle: handle ? handle.dataset.handle : null,
+        startX: point.x,
+        startY: point.y,
+        original: {...crop}
+    };
+
+    window.addEventListener("pointermove", moveCrop);
+    window.addEventListener("pointerup", stopCropDrag);
+    window.addEventListener("pointercancel", stopCropDrag);
 }
 
-function startCropDrag(event){
-if(!sourceImage)return;
-event.preventDefault();
-const handle=event.target.closest("[data-handle]");
-const point=pointerToImage(event);
-dragState={
-type:handle?"resize":"move",
-handle:handle?handle.dataset.handle:null,
-startX:point.x,
-startY:point.y,
-original:{...crop}
-};
-window.addEventListener("pointermove",moveCrop);
-window.addEventListener("pointerup",stopCropDrag);
+function moveCrop(event) {
+    if (!dragState || !sourceImage) return;
+
+    event.preventDefault();
+
+    const point = pointerToImage(event);
+
+    const dx = point.x - dragState.startX;
+    const dy = point.y - dragState.startY;
+
+    const original = dragState.original;
+
+    if (dragState.type === "move") {
+        crop.x = clamp(
+            original.x + dx,
+            0,
+            sourceImage.naturalWidth - original.w
+        );
+
+        crop.y = clamp(
+            original.y + dy,
+            0,
+            sourceImage.naturalHeight - original.h
+        );
+    } else {
+        resizeCrop(dx, dy, dragState.handle, original);
+    }
+
+    renderCrop();
 }
 
-function moveCrop(event){
-if(!dragState||!sourceImage)return;
-event.preventDefault();
-const point=pointerToImage(event);
-const dx=point.x-dragState.startX;
-const dy=point.y-dragState.startY;
-const original=dragState.original;
+function resizeCrop(dx, dy, handle, original) {
+    const imageWidth = sourceImage.naturalWidth;
+    const imageHeight = sourceImage.naturalHeight;
 
-if(dragState.type==="move"){
-crop.x=clamp(original.x+dx,0,sourceImage.naturalWidth-original.w);
-crop.y=clamp(original.y+dy,0,sourceImage.naturalHeight-original.h);
-}else{
-resizeCrop(dx,dy,dragState.handle,original);
+    const left = handle.includes("l");
+    const top = handle.includes("t");
+
+    const right = handle.includes("r");
+    const bottom = handle.includes("b");
+
+    const anchorX = left
+        ? original.x + original.w
+        : original.x;
+
+    const anchorY = top
+        ? original.y + original.h
+        : original.y;
+
+    let newX = left
+        ? original.x + dx
+        : original.x;
+
+    let newY = top
+        ? original.y + dy
+        : original.y;
+
+    let newWidth = right
+        ? original.w + dx
+        : original.w - dx;
+
+    let newHeight = bottom
+        ? original.h + dy
+        : original.h - dy;
+
+    newWidth = clamp(
+        newWidth,
+        1,
+        left ? anchorX : imageWidth - anchorX
+    );
+
+    newHeight = clamp(
+        newHeight,
+        1,
+        top ? anchorY : imageHeight - anchorY
+    );
+
+    crop = {
+        x: left ? anchorX - newWidth : anchorX,
+        y: top ? anchorY - newHeight : anchorY,
+        w: newWidth,
+        h: newHeight
+    };
 }
-renderCrop();
+
+function stopCropDrag() {
+    dragState = null;
+
+    window.removeEventListener("pointermove", moveCrop);
+    window.removeEventListener("pointerup", stopCropDrag);
+    window.removeEventListener("pointercancel", stopCropDrag);
 }
 
-function resizeCrop(dx,dy,handle,original){
-const width=sourceImage.naturalWidth;
-const height=sourceImage.naturalHeight;
-const left=handle.includes("l");
-const top=handle.includes("t");
+cropFrame.addEventListener("pointerdown", startCropDrag);
+centerCropButton.addEventListener("click", resetCrop);
 
-const anchorX=left?original.x+original.w:original.x;
-const anchorY=top?original.y+original.h:original.y;
-
-let newX=left?original.x+dx:original.x;
-let newY=top?original.y+dy:original.y;
-let newW=left?original.w-dx:original.w+dx;
-let newH=top?original.h-dy:original.h+dy;
-
-newW=clamp(newW,MIN_CROP_SIZE,left?anchorX:width-anchorX);
-newH=clamp(newH,MIN_CROP_SIZE,top?anchorY:height-anchorY);
-
-crop={
-x:left?anchorX-newW:anchorX,
-y:top?anchorY-newH:anchorY,
-w:newW,
-h:newH
-};
-}
-
-function stopCropDrag(){
-dragState=null;
-window.removeEventListener("pointermove",moveCrop);
-window.removeEventListener("pointerup",stopCropDrag);
-}
-
-cropFrame.addEventListener("pointerdown",startCropDrag);
-centerCropButton.addEventListener("click",resetCrop);
-
+// ==========================================
 // IMAGE IMPORT
-fileInput.addEventListener("change",()=>{
-const file=fileInput.files&&fileInput.files[0];
-if(!file)return;
+// ==========================================
 
-if(!["image/png","image/jpeg","image/webp"].includes(file.type)){
-setStatus("Please choose a PNG, JPG or WEBP image.");
-return;
-}
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
 
-const url=URL.createObjectURL(file);
-const image=new Image();
+    if (!file) return;
 
-image.onload=()=>{
-sourceImage=image;
-sourcePreview.src=url;
-cropViewport.hidden=false;
-$("cropPlaceholder").hidden=true;
+    if (![
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+    ].includes(file.type)) {
+        setStatus("Please choose a PNG, JPG or WEBP image.");
+        return;
+    }
 
-centerCropButton.disabled=false;
-copyJsonButton.disabled=true;
-downloadJsonButton.disabled=true;
-outputObjects=[];
+    if (sourceObjectUrl) {
+        URL.revokeObjectURL(sourceObjectUrl);
+    }
 
-$("count").textContent="0";
-$("dimensions").textContent="-";
-$("used").textContent="0";
+    const url = URL.createObjectURL(file);
+    sourceObjectUrl = url;
 
-resetCrop();
-updateSizeInfo();
-setStatus(`Loaded ${file.name} (${image.naturalWidth} × ${image.naturalHeight}). Adjust the crop and convert when ready.`);
-};
+    const image = new Image();
 
-image.onerror=()=>{
-setStatus("The selected image could not be opened.");
-URL.revokeObjectURL(url);
-};
+    image.onload = () => {
+        sourceImage = image;
+        sourcePreview.src = url;
 
-image.src=url;
+        cropViewport.hidden = false;
+        $("cropPlaceholder").hidden = true;
+
+        convertButton.disabled = false;
+        centerCropButton.disabled = false;
+
+        copyJsonButton.disabled = true;
+        downloadJsonButton.disabled = true;
+
+        outputObjects = [];
+        classifiedPixels = [];
+
+        $("count").textContent = "0";
+        $("dimensions").textContent = "-";
+        $("used").textContent = "0";
+
+        resetCrop();
+
+        setStatus(
+            `Loaded ${file.name} (${image.naturalWidth} × ${image.naturalHeight}). Adjust the crop and output size.`
+        );
+    };
+
+    image.onerror = () => {
+        setStatus("The selected image could not be opened.");
+        URL.revokeObjectURL(url);
+        sourceObjectUrl = null;
+    };
+
+    image.src = url;
 });
 
+// ==========================================
 // PIXEL CLASSIFICATION
-function classifyPixels(pixels,width,height){
-const colors=new Array(width*height);
+// ==========================================
 
-for(let i=0;i<colors.length;i++){
-const index=i*4;
-if(pixels[index+3]<16){
-colors[i]=null;
-}else{
-colors[i]=closestColor(pixels[index],pixels[index+1],pixels[index+2]);
-}
-}
-return colors;
-}
+function classifyPixels(pixels, width, height) {
+    const result = new Array(width * height).fill(null);
 
-// A black pixel is connected if at least one orthogonal neighbour is black.
-function hasBlackNeighbour(colors,width,height,x,y){
-const neighbours=[
-[x-1,y],[x+1,y],[x,y-1],[x,y+1]
-];
+    for (let i = 0; i < width * height; i++) {
+        const index = i * 4;
 
-for(const [nx,ny] of neighbours){
-if(nx<0||ny<0||nx>=width||ny>=height)continue;
-const neighbour=colors[ny*width+nx];
-if(neighbour&&neighbour.black)return true;
-}
-return false;
+        if (pixels[index + 3] < 16) {
+            continue;
+        }
+
+        result[i] = closestColor(
+            pixels[index],
+            pixels[index + 1],
+            pixels[index + 2]
+        );
+    }
+
+    return result;
 }
 
-function countRequiredObjects(colors,width,height){
-let count=0;
+// ==========================================
+// BLACK NEIGHBOUR CHECK
+// ==========================================
 
-for(let y=0;y<height;y++){
-for(let x=0;x<width;x++){
-const color=colors[y*width+x];
-if(!color)continue;
-
-if(color.black&&hasBlackNeighbour(colors,width,height,x,y)){
-count+=BLACK_COMBINATION.length;
-}else{
-count++;
-}
-}
-}
-return count;
+function isBlack(color) {
+    return color !== null && color.black === true;
 }
 
-// CONVERSION
-convertButton.addEventListener("click",()=>{
-if(!sourceImage)return;
+function hasBlackNeighbour(colors, width, height, x, y) {
+    const neighbours = [
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1]
+    ];
 
-const size=getOutputSize();
-if(!size){
-setStatus("Invalid thumbnail size. Width × height must be 5,700 pixels or less.");
-return;
+    for (const [nx, ny] of neighbours) {
+        if (
+            nx < 0 ||
+            ny < 0 ||
+            nx >= width ||
+            ny >= height
+        ) {
+            continue;
+        }
+
+        const neighbour = colors[ny * width + nx];
+
+        if (isBlack(neighbour)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
-const {width,height}=size;
-const workCanvas=document.createElement("canvas");
-workCanvas.width=width;
-workCanvas.height=height;
+// ==========================================
+// COUNT REQUIRED OBJECTS
+// ==========================================
 
-const workContext=workCanvas.getContext("2d",{willReadFrequently:true});
-workContext.imageSmoothingEnabled=true;
-workContext.imageSmoothingQuality="high";
+function countRequiredObjects(colors, width, height) {
+    let count = 0;
 
-workContext.drawImage(
-sourceImage,
-crop.x,crop.y,crop.w,crop.h,
-0,0,width,height
-);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const color = colors[y * width + x];
 
-const pixels=workContext.getImageData(0,0,width,height).data;
-const colors=classifyPixels(pixels,width,height);
-const requiredObjects=countRequiredObjects(colors,width,height);
+            if (!color) continue;
 
-if(requiredObjects>MAX_JSON_OBJECTS){
-outputObjects=[];
-copyJsonButton.disabled=true;
-downloadJsonButton.disabled=true;
-$("count").textContent=requiredObjects.toLocaleString("en-US");
-$("dimensions").textContent=`${width} × ${height}`;
-$("used").textContent="-";
-setStatus(`Export stopped: ${requiredObjects.toLocaleString("en-US")} JSON objects are required, but the limit is ${MAX_JSON_OBJECTS.toLocaleString("en-US")}.`);
-return;
+            if (color.black) {
+                count += hasBlackNeighbour(
+                    colors,
+                    width,
+                    height,
+                    x,
+                    y
+                ) ? BLACK_COMBINATION.length : 1;
+            } else {
+                count++;
+            }
+        }
+    }
+
+    return count;
 }
 
-preview.width=width;
-preview.height=height;
-const previewPixels=previewContext.createImageData(width,height);
+// ==========================================
+// CONVERT IMAGE
+// ==========================================
 
-outputObjects=[];
-const xStart=-((width-1)*BLOCK_SPACING)/2;
-const zStart=-((height-1)*BLOCK_SPACING)/2;
-let uid=0;
-const usedColors=new Set();
+convertButton.addEventListener("click", () => {
+    if (!sourceImage) return;
 
-for(let row=0;row<height;row++){
-for(let column=0;column<width;column++){
-const pixelIndex=row*width+column;
-const color=colors[pixelIndex];
-const index=pixelIndex*4;
+    const size = getOutputSize();
 
-if(!color){
-previewPixels.data[index+3]=0;
-continue;
-}
+    if (!size) {
+        setStatus(
+            `Invalid output size. Use positive whole numbers with a maximum of ${MAX_PIXELS} total pixels.`
+        );
+        return;
+    }
 
-const rgb=parseInt(color.hex.slice(1),16);
-previewPixels.data[index]=(rgb>>16)&255;
-previewPixels.data[index+1]=(rgb>>8)&255;
-previewPixels.data[index+2]=rgb&255;
-previewPixels.data[index+3]=255;
+    const {width, height} = size;
 
-const baseX=xStart+column*BLOCK_SPACING;
-const baseZ=zStart+row*BLOCK_SPACING;
+    const workCanvas = document.createElement("canvas");
 
-if(color.black&&hasBlackNeighbour(colors,width,height,column,row)){
-for(const part of BLACK_COMBINATION){
-outputObjects.push({
-id:169,
-uid:uid++,
-p:[
-baseX+part.offset[0],
-12,
-baseZ+part.offset[2]
-],
-r:part.r,
-o:3,
-a:[]
+    workCanvas.width = width;
+    workCanvas.height = height;
+
+    const workContext = workCanvas.getContext("2d", {
+        willReadFrequently: true
+    });
+
+    workContext.imageSmoothingEnabled = true;
+    workContext.imageSmoothingQuality = "high";
+
+    workContext.drawImage(
+        sourceImage,
+        crop.x,
+        crop.y,
+        crop.w,
+        crop.h,
+        0,
+        0,
+        width,
+        height
+    );
+
+    const pixels = workContext.getImageData(
+        0,
+        0,
+        width,
+        height
+    ).data;
+
+    const colors = classifyPixels(
+        pixels,
+        width,
+        height
+    );
+
+    const requiredObjects = countRequiredObjects(
+        colors,
+        width,
+        height
+    );
+
+    if (requiredObjects > MAX_JSON_OBJECTS) {
+        outputObjects = [];
+
+        copyJsonButton.disabled = true;
+        downloadJsonButton.disabled = true;
+
+        $("count").textContent =
+            requiredObjects.toLocaleString("en-US");
+
+        $("dimensions").textContent = `${width} × ${height}`;
+        $("used").textContent = "-";
+
+        setStatus(
+            `Export stopped: ${requiredObjects.toLocaleString("en-US")} JSON objects are required. The limit is ${MAX_JSON_OBJECTS.toLocaleString("en-US")}.`
+        );
+
+        return;
+    }
+
+    // Prepare preview
+    preview.width = width;
+    preview.height = height;
+
+    const previewPixels = previewContext.createImageData(
+        width,
+        height
+    );
+
+    // Prepare JSON
+    outputObjects = [];
+
+    const xStart = -((width - 1) * BLOCK_SPACING) / 2;
+    const zStart = -((height - 1) * BLOCK_SPACING) / 2;
+
+    let uid = 0;
+
+    const usedColors = new Set();
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const index = y * width + x;
+            const pixelIndex = index * 4;
+
+            const color = colors[index];
+
+            if (!color) {
+                previewPixels.data[pixelIndex + 3] = 0;
+                continue;
+            }
+
+            const rgb = parseInt(color.hex.slice(1), 16);
+
+            previewPixels.data[pixelIndex] =
+                (rgb >> 16) & 255;
+
+            previewPixels.data[pixelIndex + 1] =
+                (rgb >> 8) & 255;
+
+            previewPixels.data[pixelIndex + 2] =
+                rgb & 255;
+
+            previewPixels.data[pixelIndex + 3] = 255;
+
+            const baseX = xStart + x * BLOCK_SPACING;
+            const baseZ = zStart + y * BLOCK_SPACING;
+
+            // BLACK
+            if (color.black) {
+                const connected = hasBlackNeighbour(
+                    colors,
+                    width,
+                    height,
+                    x,
+                    y
+                );
+
+                if (connected) {
+                    for (const part of BLACK_COMBINATION) {
+                        outputObjects.push({
+                            id: 169,
+                            uid: uid++,
+                            p: [
+                                baseX + part.offset[0],
+                                12,
+                                baseZ + part.offset[2]
+                            ],
+                            r: part.r,
+                            o: 3,
+                            a: []
+                        });
+                    }
+                } else {
+                    // Isolated black pixel: one regular block.
+                    outputObjects.push({
+                        id: 169,
+                        uid: uid++,
+                        p: [baseX, 12, baseZ],
+                        r: 0,
+                        a: []
+                    });
+                }
+            }
+
+            // ALL OTHER COLORS
+            else {
+                outputObjects.push({
+                    id: color.id,
+                    uid: uid++,
+                    p: [
+                        baseX,
+                        color.y,
+                        baseZ
+                    ],
+                    r: 0,
+                    a: []
+                });
+            }
+
+            usedColors.add(color.id);
+        }
+    }
+
+    previewContext.putImageData(
+        previewPixels,
+        0,
+        0
+    );
+
+    $("count").textContent =
+        outputObjects.length.toLocaleString("en-US");
+
+    $("dimensions").textContent =
+        `${width} × ${height}`;
+
+    $("used").textContent =
+        usedColors.size;
+
+    copyJsonButton.disabled =
+        outputObjects.length === 0;
+
+    downloadJsonButton.disabled =
+        outputObjects.length === 0;
+
+    setStatus(
+        `Conversion complete: ${outputObjects.length.toLocaleString("en-US")} JSON objects generated.`
+    );
 });
-}
-}else{
-outputObjects.push({
-id:color.id,
-uid:uid++,
-p:[baseX,color.y,baseZ],
-r:0,
-a:[]
-});
-}
 
-usedColors.add(color.id);
-}
-}
-
-previewContext.putImageData(previewPixels,0,0);
-
-$("count").textContent=outputObjects.length.toLocaleString("en-US");
-$("dimensions").textContent=`${width} × ${height}`;
-$("used").textContent=usedColors.size;
-
-copyJsonButton.disabled=outputObjects.length===0;
-downloadJsonButton.disabled=outputObjects.length===0;
-
-setStatus(`Conversion complete: ${outputObjects.length.toLocaleString("en-US")} JSON objects generated. Maximum: ${MAX_JSON_OBJECTS.toLocaleString("en-US")}.`);
-});
-
+// ==========================================
 // COPY JSON
-copyJsonButton.addEventListener("click",async()=>{
-if(!outputObjects.length)return;
-const json=JSON.stringify(outputObjects,null,2);
+// ==========================================
 
-try{
-await navigator.clipboard.writeText(json);
-setStatus(`Copied formatted JSON to clipboard (${outputObjects.length.toLocaleString("en-US")} objects).`);
-}catch(error){
-const textArea=document.createElement("textarea");
-textArea.value=json;
-textArea.setAttribute("readonly","");
-textArea.style.position="fixed";
-textArea.style.opacity="0";
-document.body.appendChild(textArea);
-textArea.select();
-const copied=document.execCommand("copy");
-textArea.remove();
-setStatus(copied
-?`Copied formatted JSON to clipboard (${outputObjects.length.toLocaleString("en-US")} objects).`
-:"Clipboard access was blocked by the browser. Try opening this page through localhost or HTTPS.");
-}
+copyJsonButton.addEventListener("click", async () => {
+    if (!outputObjects.length) return;
+
+    const json = JSON.stringify(
+        outputObjects,
+        null,
+        2
+    );
+
+    try {
+        await navigator.clipboard.writeText(json);
+
+        setStatus(
+            `Copied formatted JSON to clipboard (${outputObjects.length.toLocaleString("en-US")} objects).`
+        );
+    } catch (error) {
+        const textArea = document.createElement("textarea");
+
+        textArea.value = json;
+        textArea.setAttribute("readonly", "");
+
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+
+        document.body.appendChild(textArea);
+
+        textArea.select();
+
+        const copied = document.execCommand("copy");
+
+        textArea.remove();
+
+        setStatus(
+            copied
+                ? `Copied formatted JSON to clipboard (${outputObjects.length.toLocaleString("en-US")} objects).`
+                : "Clipboard access was blocked by the browser. Try opening this page through localhost or HTTPS."
+        );
+    }
 });
 
+// ==========================================
 // DOWNLOAD JSON
-downloadJsonButton.addEventListener("click",()=>{
-if(!outputObjects.length)return;
+// ==========================================
 
-const json=JSON.stringify(outputObjects,null,2);
-const blob=new Blob([json],{type:"application/json;charset=utf-8"});
-const url=URL.createObjectURL(blob);
-const link=document.createElement("a");
+downloadJsonButton.addEventListener("click", () => {
+    if (!outputObjects.length) return;
 
-link.href=url;
-link.download="dashcraft-image.json";
-link.style.display="none";
+    const json = JSON.stringify(
+        outputObjects,
+        null,
+        2
+    );
 
-document.body.appendChild(link);
-link.click();
-link.remove();
+    const blob = new Blob(
+        [json],
+        {type: "application/json;charset=utf-8"}
+    );
 
-window.setTimeout(()=>URL.revokeObjectURL(url),1500);
-setStatus(`Download started: ${outputObjects.length.toLocaleString("en-US")} formatted JSON objects.`);
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "dashcraft-image.json";
+    link.style.display = "none";
+
+    document.body.appendChild(link);
+
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1500);
+
+    setStatus(
+        `Download started: ${outputObjects.length.toLocaleString("en-US")} formatted JSON objects.`
+    );
 });
 
-updateSizeInfo();
 </script>
 </body>
 </html>
